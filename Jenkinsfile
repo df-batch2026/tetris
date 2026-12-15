@@ -15,7 +15,7 @@ pipeline {
     }
 
     options {
-        timestamps()
+        //timestamps()
         disableConcurrentBuilds()
     }
 
