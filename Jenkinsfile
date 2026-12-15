@@ -20,6 +20,11 @@ pipeline {
     }
 
     stages {
+        stage('Checkout'){
+            steps{
+                checkout scmGit(branches: [[name: '*/main']], extensions: [], userRemoteConfigs: [[credentialsId: 'GITHUB_PAT_DF', url: 'https://github.com/df-batch2026/tetris.git']])
+            }
+            }
         stage('Install') {
             steps {
                 dir(env.APP_DIR) {
