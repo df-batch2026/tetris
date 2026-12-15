@@ -4,7 +4,7 @@ pipeline {
     tools { nodejs 'node22' }   // name of your NodeJS installation
 
     triggers {
-        githubPush()              // GitHub webhook
+        // githubPush()              // GitHub webhook
         pollSCM('H/10 * * * *')   // fallback: poll every 10 minutes
     }
 
