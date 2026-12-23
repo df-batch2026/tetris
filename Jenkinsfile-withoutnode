@@ -1,0 +1,8 @@
+node{
+stage("Checkout"){
+  git branch: 'main', url: 'https://github.com/df-batch2026/tetris'
+}
+stage("LS files"){
+  sh " ls -lart"
+}
+}
