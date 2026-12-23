@@ -57,6 +57,16 @@ Open `http://<server-ip>/`. To redeploy, pull, rebuild, and rsync again.
 cd tetris/dist && python3 -m http.server 8000
 ```
 
+## Docker
+
+Build and run the production container:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080/`. Stop it with `docker compose down`.
+
 ## Troubleshooting
 
 - **403 or blank page:** check that `ls /var/www/tetris` shows `index.html`, then `sudo tail /var/log/nginx/error.log`.

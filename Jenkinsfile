@@ -1,56 +1,68 @@
 pipeline {
     agent any
 
-    tools { nodejs 'node22' }   // name of your NodeJS installation
-
-    triggers {
-        // githubPush()              // GitHub webhook
-        pollSCM('H/10 * * * *')   // fallback: poll every 10 minutes
+    parameters {
+        string(
+            name: 'DOCKER_IMAGE',
+            defaultValue: 'df-batch2026/tetris',
+            description: 'Docker Hub image name, including namespace'
+        )
     }
 
     environment {
-        APP_DIR    = 'tetris'
-        BUILD_DIR  = 'dist'               // 'build' for CRA
-        DEPLOY_DIR = '/var/www/tetris'
+        DOCKER_CREDENTIALS_ID = 'dockerhub-creds'
     }
 
     options {
-        //timestamps()
         disableConcurrentBuilds()
     }
 
     stages {
-        stage('Checkout'){
-            steps{
-                checkout scmGit(branches: [[name: '*/main']], extensions: [], userRemoteConfigs: [[credentialsId: 'GITHUB_PAT_DF', url: 'https://github.com/df-batch2026/tetris.git']])
-            }
-            }
-        stage('Install') {
+        stage('Checkout') {
             steps {
-                dir(env.APP_DIR) {
-                    sh 'node -v && npm -v'
-                    sh 'npm ci'
+                checkout scm
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.BUILD_IMAGE = "${params.DOCKER_IMAGE}:${env.GIT_COMMIT_SHORT}-${env.BUILD_NUMBER}"
                 }
+                sh 'docker build -t ${BUILD_IMAGE} -t ${DOCKER_IMAGE}:latest .'
             }
         }
-        stage('Build') {
+
+        stage('Docker Push') {
             steps {
-                dir(env.APP_DIR) { sh 'npm run build' }
-            }
-        }
-        stage('Deploy') {
-            steps {
-                sh '''
-                    test -f ${APP_DIR}/${BUILD_DIR}/index.html
-                    mkdir -p ${DEPLOY_DIR}
-                    rsync -a --delete ${APP_DIR}/${BUILD_DIR}/ ${DEPLOY_DIR}/
-                '''
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: env.DOCKER_CREDENTIALS_ID,
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+                        docker push ${BUILD_IMAGE}
+                        docker push ${DOCKER_IMAGE}:latest
+                        docker logout
+                    '''
+                }
             }
         }
     }
 
     post {
-        success { echo "Deployed to ${DEPLOY_DIR}" }
-        failure { echo 'Build or deploy failed, check the console output' }
+        success {
+            echo "Pushed ${BUILD_IMAGE} and ${DOCKER_IMAGE}:latest"
+        }
+        failure {
+            echo 'Docker build or push failed'
+        }
     }
 }
