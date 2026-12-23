@@ -1,6 +1,6 @@
 # Tetris
 
-A browser-based Tetris game.
+A browser-based Tetris game developed by DF
 
 ## Requirements
 
