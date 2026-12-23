@@ -1,6 +1,6 @@
 # Tetris
 
-A browser-based Tetris game developed by DF
+A browser-based Tetris game. https://tetris-the-game-ebon.vercel.app/
 
 ## Requirements
 
